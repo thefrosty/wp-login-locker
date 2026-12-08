@@ -70,7 +70,16 @@ final class LoginLinkCommand implements PluginAwareInterface
             $login_link = new LoginLink();
             $login_link->setPlugin($this->getPlugin());
             if (!$login_link->send($user)) {
-                WP_CLI::error(sprintf('Could not email the login link to %s.', $user->user_email));
+                $file = $login_link->getFile();
+                WP_CLI::error(
+                    $file !== null ?
+                        sprintf(
+                            'Could not email the login link to %1$s. It was saved to %2$s until it expires.',
+                            $user->user_email,
+                            $file
+                        ) :
+                        sprintf('Could not email the login link to %s.', $user->user_email)
+                );
             }
             WP_CLI::success(sprintf('Login link emailed to %s.', $user->user_email));
 

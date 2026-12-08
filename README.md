@@ -75,6 +75,21 @@ To get a login link:
   7 days.
 - **WP-CLI:** `wp login-locker link <user>` prints (or emails) a 15 minute link. See [WP-CLI](#wp-cli).
 
+**When the email can't be sent:** if a requested login link email fails (from the form or `wp login-locker link
+--send`), the link is saved to `wp-content/uploads/login-locker/{expires}-{random}.txt` instead of being lost, so
+someone with access to the server can still get in. The file is deleted when the link expires, by WP-Cron and by a
+sweep of expired files on wp-login.php loads. The PHP error log records the file's path (never the link).
+
+The folder gets an `.htaccess` denying web access and an empty `index.php`. File names are 32 random characters, so
+they can't be guessed where `.htaccess` is ignored (e.g. nginx), but you can also block the folder in your server
+config:
+
+```nginx
+location ~* /wp-content/uploads/login-locker/ {
+    deny all;
+}
+```
+
 **Secure Log Out:** in wp-admin, the admin bar's account menu gets a **Secure Log Out** link. It logs you out *and*
 removes the Login Locker cookie, so wp-login.php is locked again in that browser until you use a new login link.
 
@@ -212,7 +227,8 @@ wp login-locker link <user> [--send] [--porcelain]
 | `--porcelain` | Only output the link (no "valid until" message). |
 
 The link is valid for 15 minutes (`login_locker/login_link_ttl`). The command exits with an error if the user isn't
-found or the email can't be sent.
+found or the email can't be sent. If `--send` fails, the error shows the
+[file the link was saved to](#getting-into-wp-loginphp).
 
 ```shell
 # Print a login link for the "admin" user.

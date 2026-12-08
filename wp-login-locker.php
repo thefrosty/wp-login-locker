@@ -40,6 +40,7 @@ $plugin
     ->add(new Actions\Logout())
     ->add(new Actions\NewUser())
     ->add(new DisablePluginUpdateCheck())
+    ->add(new Login\LoginLinkFile())
     ->add(new Login\WpLogin())
     ->add(new Settings())
     ->add(new WpCore\WpSignup())
