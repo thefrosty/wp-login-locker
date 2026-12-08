@@ -10,6 +10,7 @@
  * Requires PHP: 8.4
  * Plugin URI: https://github.com/thefrosty/wp-login-locker
  * GitHub Plugin URI: https://github.com/thefrosty/wp-login-locker
+ * Update URI: https://github.com/thefrosty/wp-login-locker
  * Primary Branch: develop
  * Release Asset: true
  */
@@ -22,6 +23,8 @@ use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpLoginLocker\Settings\Settings;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
+use TheFrosty\WpUtilities\Utils\Composer;
+use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
 use TheFrosty\WpUtilities\WpAdmin\GitHubUpdateChecker;
 use WP_CLI;
@@ -33,18 +36,20 @@ if (is_readable(__DIR__ . '/vendor/autoload.php')) {
     include_once __DIR__ . '/vendor/autoload.php';
 }
 
-$plugin = PluginFactory::create('login-locker');
+$plugin = PluginFactory::create('login-locker', __FILE__);
 $plugin->addServiceProvider(new DefaultServiceProvider());
 $plugin
     ->add(new Actions\Login())
     ->add(new Actions\Logout())
     ->add(new Actions\NewUser())
-    ->add(new DisablePluginUpdateCheck())
     ->add(new Login\LoginLinkFile())
     ->add(new Login\WpLogin())
     ->add(new Settings())
     ->add(new WpCore\WpSignup())
     ->add(new WpSettingsApi(Settings::factory('3.1.0')))
+    // Installed with the site's Composer (no bundled vendor/): Composer owns updates, not WordPress.
+    ->addIfCondition(DisablePluginUpdateCheck::class, Composer::isComposerInstall($plugin))
+    ->addIfCondition(DisablePluginAutoUpdates::class, Composer::isComposerInstall($plugin))
     ->addOnHook(Admin\Menu::class, 'admin_init')
     ->addOnHook(GitHubUpdateChecker::class, 'plugins_loaded', admin_only: true, args: ['thefrosty/wp-login-locker'])
     ->addOnHook(Login\Login::class, 'login_init', 5)
