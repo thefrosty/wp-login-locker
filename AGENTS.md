@@ -125,7 +125,7 @@ containers use the command `docker ps`. If no database is running, run the follo
 ## Key File Locations
 
 - Main plugin file: `wp-login-locker.php`
-- Settings page: `wp-admin/admin.php?page=login_locker_settings`
+- Settings page: `wp-admin/options-general.php?page=login-locker-settings` (Settings → Login Locker)
 - User profile: `wp-admin/profile.php#login-locker-settings`
 - Email templates: `templates/email/`
 - Login templates: `templates/login/`
