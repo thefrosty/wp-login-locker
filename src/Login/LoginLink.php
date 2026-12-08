@@ -42,6 +42,12 @@ final class LoginLink implements PluginAwareInterface
 
     use PluginAwareTrait;
 
+    /**
+     * The file the last unsent login link was saved to (see LoginLinkFile).
+     * @var string|null $file
+     */
+    private ?string $file = null;
+
     public const string REQUEST_KEY = LoginLocker::META_PREFIX . 'request_link';
     public const string REQUEST_FIELD = LoginLocker::META_PREFIX . 'request_link_user';
     public const string TRANSIENT_IP_PREFIX = LoginLocker::META_PREFIX . 'link_ip_';
@@ -174,6 +180,8 @@ final class LoginLink implements PluginAwareInterface
     public function send(WP_User $user, ?string $ip = null): bool
     {
         $expires = self::getExpires($user);
+        $url = WpLogin::getAuthCheckUrl($user, $expires);
+        $this->file = null;
         $wp_mail = new WpMail();
         $wp_mail->setPlugin($this->getPlugin());
         $wp_mail->__set(
@@ -196,16 +204,31 @@ final class LoginLink implements PluginAwareInterface
             $content,
             esc_html($user->display_name !== '' ? $user->display_name : $user->user_login),
             esc_html($wp_mail->getFromName()),
-            esc_url(WpLogin::getAuthCheckUrl($user, $expires)),
+            esc_url($url),
             esc_html((string)wp_date(get_option('date_format') . ' ' . get_option('time_format'), $expires)),
             esc_html($ip ?? __('Unknown', 'wp-login-locker'))
         );
 
-        return $wp_mail->send(
+        $sent = $wp_mail->send(
             $user->user_email,
             sprintf(esc_html__('Your login link for %s', 'wp-login-locker'), $wp_mail->getFromName()),
             $message
         );
+        if (!$sent) {
+            // Keep the link on the server until it expires, so it isn't lost with the email.
+            $this->file = new LoginLinkFile()->write($user, $url, $expires);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * Get the file the last unsent login link was saved to.
+     * @return string|null Null when the last email was sent (or the file couldn't be written).
+     */
+    public function getFile(): ?string
+    {
+        return $this->file;
     }
 
     /**

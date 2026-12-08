@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\UsesTrait;
 use TheFrosty\Tests\WpLoginLocker\TestCase;
 use TheFrosty\WpLoginLocker\Actions\NewUser;
 use TheFrosty\WpLoginLocker\Login\LoginLink;
+use TheFrosty\WpLoginLocker\Login\LoginLinkFile;
 use TheFrosty\WpLoginLocker\Login\WpLogin;
 use TheFrosty\WpLoginLocker\Utilities\GeoUtilTrait;
 use TheFrosty\WpLoginLocker\Utilities\SignedToken;
@@ -29,6 +30,7 @@ use const MINUTE_IN_SECONDS;
  */
 #[CoversClass(LoginLink::class)]
 #[Group('login')]
+#[UsesClass(LoginLinkFile::class)]
 #[UsesClass(NewUser::class)]
 #[UsesClass(SignedToken::class)]
 #[UsesClass(WpLogin::class)]
@@ -169,6 +171,30 @@ class LoginLinkTest extends TestCase
         \add_filter(LoginLink::FILTER_LINK_TTL, '__return_zero');
         $this->assertEqualsWithDelta(\time() + LoginLink::LINK_TTL, LoginLink::getExpires($user), 2);
         \remove_filter(LoginLink::FILTER_LINK_TTL, '__return_zero');
+    }
+
+    public function testUnsentLinkIsSavedToAFile(): void
+    {
+        $user = $this->createUser();
+        \add_filter('pre_wp_mail', '__return_false', 20);
+        $this->assertFalse($this->loginLink->send($user, self::IP));
+        \remove_filter('pre_wp_mail', '__return_false', 20);
+
+        $file = $this->loginLink->getFile();
+        $this->assertNotNull($file);
+        $this->assertStringStartsWith(LoginLinkFile::getDirectory(), $file);
+        $pattern = '/' . WpLogin::AUTH_CHECK_KEY . '=([0-9]+\.([0-9]+)\.[a-f0-9]+)/';
+        $this->assertSame(1, preg_match($pattern, (string)\file_get_contents($file), $matches));
+        $this->assertSame($user->ID, SignedToken::verify($matches[1], WpLogin::AUTH_CHECK_KEY)?->ID);
+        // The file goes when the link does.
+        $this->assertStringStartsWith($matches[2] . '-', \basename($file));
+
+        // A sent email doesn't leave a file.
+        $this->assertTrue($this->loginLink->send($user, self::IP));
+        $this->assertNull($this->loginLink->getFile());
+
+        \wp_delete_file($file);
+        \wp_clear_scheduled_hook(LoginLinkFile::CRON_DELETE);
     }
 
     public function testRequestUnknownAccountSendsNothing(): void
