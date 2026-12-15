@@ -42,12 +42,6 @@ final class LoginLink implements PluginAwareInterface
 
     use PluginAwareTrait;
 
-    /**
-     * The file the last unsent login link was saved to (see LoginLinkFile).
-     * @var string|null $file
-     */
-    private ?string $file = null;
-
     public const string REQUEST_KEY = LoginLocker::META_PREFIX . 'request_link';
     public const string REQUEST_FIELD = LoginLocker::META_PREFIX . 'request_link_user';
     public const string TRANSIENT_IP_PREFIX = LoginLocker::META_PREFIX . 'link_ip_';
@@ -68,6 +62,12 @@ final class LoginLink implements PluginAwareInterface
 
     /** Only one email per user per USER_WINDOW (prevents email bombing a user). */
     public const int USER_WINDOW = 5 * MINUTE_IN_SECONDS;
+
+    /**
+     * The file the last unsent login link was saved to (see LoginLinkFile).
+     * @var string|null $file
+     */
+    private ?string $file = null;
 
     /**
      * Get the Unix timestamp a new magic login link for the user expires at.

@@ -254,6 +254,37 @@ class WpLogin extends AbstractLoginLocker
     }
 
     /**
+     * When wp-login.php is unlocked (a valid login link or access cookie), forget this browser's last
+     * "Email me a login link" request, so the form isn't hidden on a later locked page (e.g. after a
+     * Secure Log Out). Logging in through wp-login.php always loads it unlocked first.
+     */
+    protected function clearLoginLinkStorage(): void
+    {
+        if (!$this->has_auth) {
+            return;
+        }
+
+        wp_print_inline_script_tag(LoginLink::getClearLocalStorageScript());
+    }
+
+    /**
+     * Replace the custom message HTML created from the Expire Passwords plugin.
+     * Replaces the line break and empty paragraph tag with the default p.message entity.
+     * Called on a priority higher than `lost_password_message` of 10.
+     * @param string $message
+     * @return string
+     */
+    protected function lostPasswordMessage($message): string
+    {
+        if (!$this->isLostPassOrExpired()) {
+            return $message;
+        }
+
+        // \Expire_Passwords_Login_Screen::lost_password_message():109
+        return str_replace('<br><p>', '<p class="message">', $message);
+    }
+
+    /**
      * Show the "Email me a login link" form? Not once it's been submitted, or when the request key is in the URL.
      * @return bool
      */
@@ -289,37 +320,6 @@ class WpLogin extends AbstractLoginLocker
     }
 
     /**
-     * When wp-login.php is unlocked (a valid login link or access cookie), forget this browser's last
-     * "Email me a login link" request, so the form isn't hidden on a later locked page (e.g. after a
-     * Secure Log Out). Logging in through wp-login.php always loads it unlocked first.
-     */
-    protected function clearLoginLinkStorage(): void
-    {
-        if (!$this->has_auth) {
-            return;
-        }
-
-        wp_print_inline_script_tag(LoginLink::getClearLocalStorageScript());
-    }
-
-    /**
-     * Replace the custom message HTML created from the Expire Passwords plugin.
-     * Replaces the line break and empty paragraph tag with the default p.message entity.
-     * Called on a priority higher than `lost_password_message` of 10.
-     * @param string $message
-     * @return string
-     */
-    protected function lostPasswordMessage($message): string
-    {
-        if (!$this->isLostPassOrExpired()) {
-            return $message;
-        }
-
-        // \Expire_Passwords_Login_Screen::lost_password_message():109
-        return str_replace('<br><p>', '<p class="message">', $message);
-    }
-
-    /**
      * Render the fake login HTML and send the response to the page.
      * Sets a 403 Forbidden Status code and terminates all processes (unless los passwords are allowed).
      * @param string|null $message An (escaped) message to show instead of the default.
@@ -333,6 +333,7 @@ class WpLogin extends AbstractLoginLocker
         }
 
         if (!isset($content)) {
+            // phpcs:ignore SlevomatCodingStandard.Variables.UnusedVariable.UnusedVariable -- Read by the included templates/login/wp-login.php.
             $show_login_link_form = $this->showLoginLinkForm();
             ob_start();
             include $this->getPlugin()->getDirectory() . 'templates/login/wp-login.php';

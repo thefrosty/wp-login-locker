@@ -45,7 +45,7 @@ class LastLogin extends UserProfile
             return end($user_login_ip);
         }
 
-        return $user_login_ip[($count - 1)] ?? end($user_login_ip);
+        return $user_login_ip[$count - 1] ?? end($user_login_ip);
     }
 
     /**
@@ -79,7 +79,7 @@ class LastLogin extends UserProfile
             return $this->formatTime(end($user_login_time));
         }
 
-        return $this->formatTime($user_login_time[($count - 1)] ?? end($user_login_time));
+        return $this->formatTime($user_login_time[$count - 1] ?? end($user_login_time));
     }
 
     /**

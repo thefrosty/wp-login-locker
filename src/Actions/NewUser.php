@@ -21,14 +21,6 @@ class NewUser extends AbstractLoginLocker
     use HooksTrait;
 
     /**
-     * Add class hooks.
-     */
-    public function addHooks(): void
-    {
-        $this->addAction('user_register', [$this, 'userRegisterAction']);
-    }
-
-    /**
      * Add default user meta on activation.
      * @param int $user_id
      * @param string|null $ip_address Null when the IP can't be determined (not stored).
@@ -39,6 +31,14 @@ class NewUser extends AbstractLoginLocker
             add_user_meta($user_id, LoginLocker::LAST_LOGIN_IP_META_KEY, $ip_address);
         }
         add_user_meta($user_id, LoginLocker::LAST_LOGIN_TIME_META_KEY, time());
+    }
+
+    /**
+     * Add class hooks.
+     */
+    public function addHooks(): void
+    {
+        $this->addAction('user_register', [$this, 'userRegisterAction']);
     }
 
     /**

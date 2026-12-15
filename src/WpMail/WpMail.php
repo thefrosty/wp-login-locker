@@ -103,26 +103,6 @@ class WpMail implements PluginAwareInterface
     }
 
     /**
-     * Set a property.
-     * @param string $key
-     * @param mixed $value
-     */
-    public function __set(string $key, $value): void
-    {
-        $this->$key = $value;
-    }
-
-    /**
-     * Get a property.
-     * @param string $key
-     * @return mixed
-     */
-    public function __get(string $key): mixed
-    {
-        return $this->$key;
-    }
-
-    /**
      * Get the email from name
      * @return string
      */
@@ -367,5 +347,25 @@ class WpMail implements PluginAwareInterface
         }
 
         return $message;
+    }
+
+    /**
+     * Set a property.
+     * @param string $key
+     * @param mixed $value
+     */
+    public function __set(string $key, $value): void
+    {
+        $this->$key = $value;
+    }
+
+    /**
+     * Get a property.
+     * @param string $key
+     * @return mixed
+     */
+    public function __get(string $key): mixed
+    {
+        return $this->$key;
     }
 }
