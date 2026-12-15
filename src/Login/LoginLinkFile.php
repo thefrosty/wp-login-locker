@@ -62,21 +62,21 @@ class LoginLinkFile extends AbstractHookProvider
     ];
 
     /**
-     * Add class hooks.
-     */
-    public function addHooks(): void
-    {
-        $this->addAction(self::CRON_DELETE, [$this, 'delete']);
-        $this->addAction('login_init', [$this, 'deleteExpired'], 5);
-    }
-
-    /**
      * Get the folder the files are saved in.
      * @return string With a trailing slash.
      */
     public static function getDirectory(): string
     {
         return trailingslashit(wp_upload_dir(null, false)['basedir']) . self::DIRECTORY . '/';
+    }
+
+    /**
+     * Add class hooks.
+     */
+    public function addHooks(): void
+    {
+        $this->addAction(self::CRON_DELETE, [$this, 'delete']);
+        $this->addAction('login_init', [$this, 'deleteExpired'], 5);
     }
 
     /**
