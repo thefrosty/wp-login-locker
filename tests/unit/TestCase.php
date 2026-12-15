@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\WpLoginLocker;
 
-use Override;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Container\ContainerInterface;
 use ReflectionObject;
@@ -36,9 +35,8 @@ class TestCase extends \WP_UnitTestCase
     }
 
     /**
-     * Fix for PHPUnit >= 11.
+     * Fix for PHPUnit >= 11. No #[Override]: the latest WordPress test suite no longer has this method.
      */
-    #[Override]
     protected function checkRequirements() {
     }
 
