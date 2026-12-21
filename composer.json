@@ -29,8 +29,7 @@
     "composer/installers": "~2.0",
     "dwnload/wp-settings-api": "^4.2.1",
     "php-di/php-di": "^7.1",
-    "symfony/http-foundation": "^8.1.11",
-    "thefrosty/wp-utilities": "^4.4"
+    "thefrosty/wp-utilities": "^4.8.1"
   },
   "require-dev": {
     "ext-simplexml": "*",
