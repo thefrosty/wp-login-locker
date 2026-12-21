@@ -39,7 +39,7 @@ class WpMailTest extends TestCase
 
     public function testGetFromAddressFallsBackToSiteAdminEmail(): void
     {
-        $filter = 'pre_site_option_' . WpMail::OPTION_ADMIN_EMAIL;
+        $filter = 'site_option_' . WpMail::OPTION_ADMIN_EMAIL;
         \add_filter($filter, '__return_false');
         \update_option(WpMail::OPTION_ADMIN_EMAIL, 'site-admin@example.org');
         $actual = new WpMail()->getFromAddress();
@@ -49,8 +49,8 @@ class WpMailTest extends TestCase
 
     public function testGetFromAddressIsEmptyStringWhenNoAdminEmail(): void
     {
-        $site_filter = 'pre_site_option_' . WpMail::OPTION_ADMIN_EMAIL;
-        $option_filter = 'pre_option_' . WpMail::OPTION_ADMIN_EMAIL;
+        $site_filter = 'site_option_' . WpMail::OPTION_ADMIN_EMAIL;
+        $option_filter = 'option_' . WpMail::OPTION_ADMIN_EMAIL;
         \add_filter($site_filter, '__return_false');
         \add_filter($option_filter, '__return_false');
         $actual = new WpMail()->getFromAddress();
