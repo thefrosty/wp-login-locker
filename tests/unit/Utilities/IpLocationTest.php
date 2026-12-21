@@ -51,7 +51,7 @@ class IpLocationTest extends TestCase
             'countryCode' => 'AU',
             'isProxy' => false,
         ]);
-        \update_option(Settings::GENERAL_SETTINGS, [Settings::FREE_IP_API_SETTING_IP_LOCATION => 'on']);
+        \update_option(Settings::FREE_IP_API_SETTINGS, [Settings::FREE_IP_API_SETTING_IP_LOCATION => 'on']);
         \add_filter('pre_http_request', [$this, 'mockHttp'], 10, 3);
     }
 
@@ -59,7 +59,7 @@ class IpLocationTest extends TestCase
     public function tearDown(): void
     {
         \remove_filter('pre_http_request', [$this, 'mockHttp']);
-        \delete_option(Settings::GENERAL_SETTINGS);
+        \delete_option(Settings::FREE_IP_API_SETTINGS);
         \delete_transient(IpLocation::TRANSIENT_COOLDOWN);
         \delete_transient(IpLocation::TRANSIENT_REQUEST_LOG);
         \delete_transient(IpLocation::TRANSIENT_CACHE_PREFIX . \md5(self::IP));
@@ -84,7 +84,7 @@ class IpLocationTest extends TestCase
 
     public function testDisabledByDefault(): void
     {
-        \delete_option(Settings::GENERAL_SETTINGS);
+        \delete_option(Settings::FREE_IP_API_SETTINGS);
         $this->assertFalse(IpLocation::isEnabled());
         $this->assertNull($this->ipLocation->getLocationString(self::IP));
         $this->assertCount(0, $this->requests);
@@ -180,7 +180,7 @@ class IpLocationTest extends TestCase
 
     public function testPaidApiKey(): void
     {
-        \update_option(Settings::GENERAL_SETTINGS, [
+        \update_option(Settings::FREE_IP_API_SETTINGS, [
             Settings::FREE_IP_API_SETTING_IP_LOCATION => 'on',
             Settings::FREE_IP_API_SETTING_API_KEY => ' ' . self::API_KEY . ' ',
         ]);
@@ -200,7 +200,7 @@ class IpLocationTest extends TestCase
 
     public function testBlankApiKeyUsesFreeApi(): void
     {
-        \update_option(Settings::GENERAL_SETTINGS, [
+        \update_option(Settings::FREE_IP_API_SETTINGS, [
             Settings::FREE_IP_API_SETTING_IP_LOCATION => 'on',
             Settings::FREE_IP_API_SETTING_API_KEY => '   ',
         ]);
