@@ -121,7 +121,7 @@ containers use the command `docker ps`. If no database is running, run the follo
 
 - `thefrosty/wp-utilities` - Plugin framework
 - `dwnload/wp-settings-api` - Settings API
-- `symfony/http-foundation` - Request/Response objects
+- `symfony/http-foundation` - Request/Response objects (required through `thefrosty/wp-utilities`)
 
 ## Key File Locations
 
