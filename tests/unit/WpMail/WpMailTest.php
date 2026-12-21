@@ -36,4 +36,26 @@ class WpMailTest extends TestCase
         \remove_filter($filter, '__return_false');
         $this->assertSame(self::URL, $actual);
     }
+
+    public function testGetFromAddressFallsBackToSiteAdminEmail(): void
+    {
+        $filter = 'site_option_' . WpMail::OPTION_ADMIN_EMAIL;
+        \add_filter($filter, '__return_false');
+        \update_option(WpMail::OPTION_ADMIN_EMAIL, 'site-admin@example.org');
+        $actual = new WpMail()->getFromAddress();
+        \remove_filter($filter, '__return_false');
+        $this->assertSame('site-admin@example.org', $actual);
+    }
+
+    public function testGetFromAddressIsEmptyStringWhenNoAdminEmail(): void
+    {
+        $site_filter = 'site_option_' . WpMail::OPTION_ADMIN_EMAIL;
+        $option_filter = 'option_' . WpMail::OPTION_ADMIN_EMAIL;
+        \add_filter($site_filter, '__return_false');
+        \add_filter($option_filter, '__return_false');
+        $actual = new WpMail()->getFromAddress();
+        \remove_filter($site_filter, '__return_false');
+        \remove_filter($option_filter, '__return_false');
+        $this->assertSame('', $actual);
+    }
 }

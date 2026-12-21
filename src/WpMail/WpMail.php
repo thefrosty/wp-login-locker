@@ -14,6 +14,7 @@ use function did_action;
 use function do_action;
 use function error_log;
 use function get_bloginfo;
+use function get_option;
 use function get_site_option;
 use function implode;
 use function is_array;
@@ -40,6 +41,7 @@ class WpMail implements PluginAwareInterface
 
     public const string CONTENT_TYPE_HTML = 'text/html';
     public const string CONTENT_TYPE_PLAIN = 'text/plain';
+    public const string OPTION_ADMIN_EMAIL = 'admin_email';
 
     /**
      * Holds the from address
@@ -120,13 +122,16 @@ class WpMail implements PluginAwareInterface
     }
 
     /**
-     * Get the email from address.
+     * Get the email from address: the network admin email, falling back to the site admin email.
+     * `get_site_option()` returns false when the network option isn't set, which can't go in a string property.
      * @return string
      */
     public function getFromAddress(): string
     {
         if (empty($this->from_address)) {
-            $this->from_address = get_site_option('admin_email');
+            $this->from_address = (string)(
+                get_site_option(self::OPTION_ADMIN_EMAIL) ?: get_option(self::OPTION_ADMIN_EMAIL, '')
+            );
         }
 
         return (string)apply_filters(LoginLocker::HOOK_PREFIX . 'email_from_address', $this->from_address, $this);
