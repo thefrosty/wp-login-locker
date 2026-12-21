@@ -27,7 +27,7 @@
     "php": "^8.4",
     "ext-openssl": "*",
     "composer/installers": "~2.0",
-    "dwnload/wp-settings-api": "^4.2.1",
+    "dwnload/wp-settings-api": "^4.3",
     "php-di/php-di": "^7.1",
     "thefrosty/wp-utilities": "^4.8.1"
   },
