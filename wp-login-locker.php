@@ -4,7 +4,7 @@
  * Description: Disable direct access to your sites /wp-login.php script, plus user notifications based on actions.
  * Author: Austin Passy
  * Author URI: https://austin.passy.co/
- * Version: 3.1.3
+ * Version: 3.1.4
  * Requires at least: 6.8
  * Tested up to: 7.2.0
  * Requires PHP: 8.4
@@ -46,7 +46,7 @@ $plugin
     ->add(new Login\WpLogin())
     ->add(new Settings())
     ->add(new WpCore\WpSignup())
-    ->add(new WpSettingsApi(Settings::factory('3.1.3')))
+    ->add(new WpSettingsApi(Settings::factory('3.1.4')))
     // Installed with the site's Composer (no bundled vendor/): Composer owns updates, not WordPress.
     ->addIfCondition(DisablePluginUpdateCheck::class, Composer::isComposerInstall($plugin))
     ->addIfCondition(DisablePluginAutoUpdates::class, Composer::isComposerInstall($plugin))
