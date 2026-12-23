@@ -58,4 +58,12 @@ class WpMailTest extends TestCase
         \remove_filter($option_filter, '__return_false');
         $this->assertSame('', $actual);
     }
+
+    public function testGetFromNameDecodesQuotes(): void
+    {
+        // WordPress saves the site name with its quotes encoded.
+        \update_option('blogname', "Austin's \"Test\" Site & Co");
+        $this->assertStringContainsString('&#039;', \get_option('blogname'));
+        $this->assertSame("Austin's \"Test\" Site & Co", new WpMail()->getFromName());
+    }
 }

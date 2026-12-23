@@ -6,11 +6,8 @@ namespace TheFrosty\WpLoginLocker\Utilities;
 
 use TheFrosty\WpLoginLocker\LoginLocker;
 use function _get_meta_table;
-use function array_diff;
-use function array_map;
 use function array_slice;
-use function count;
-use function implode;
+use function delete_metadata_by_mid;
 
 /**
  * Class UserMetaCleanup
@@ -38,50 +35,23 @@ class UserMetaCleanup
      */
     public function cleanup(): void
     {
-        $this->cleanupIp();
-        $this->cleanupTime();
+        $this->deleteOldest(LoginLocker::LAST_LOGIN_IP_META_KEY);
+        $this->deleteOldest(LoginLocker::LAST_LOGIN_TIME_META_KEY);
     }
 
     /**
-     * Clean old IP meta.
+     * Delete all but the newest entries of a meta key.
+     * @param string $meta_key
      */
-    private function cleanupIp(): void
+    private function deleteOldest(string $meta_key): void
     {
-        $meta_ids = $this->query(LoginLocker::LAST_LOGIN_IP_META_KEY);
-
-        if (!count($meta_ids) || count($meta_ids) > self::MAX_POST_META_COUNT + 5) {
-            return;
+        foreach (array_slice($this->query($meta_key), 0, -self::MAX_POST_META_COUNT) as $meta_id) {
+            delete_metadata_by_mid('user', (int)$meta_id);
         }
-
-        $this->delete(array_diff($meta_ids, $this->getSlice($meta_ids)));
     }
 
     /**
-     * Clean old time meta.
-     */
-    private function cleanupTime(): void
-    {
-        $meta_ids = $this->query(LoginLocker::LAST_LOGIN_TIME_META_KEY);
-
-        if (!count($meta_ids) || count($meta_ids) > self::MAX_POST_META_COUNT + 5) {
-            return;
-        }
-
-        $this->delete(array_diff($meta_ids, $this->getSlice($meta_ids)));
-    }
-
-    /**
-     * Get the last X of the meta_id array.
-     * @param array $meta_ids
-     * @return array
-     */
-    private function getSlice(array $meta_ids): array
-    {
-        return array_slice($meta_ids, -self::MAX_POST_META_COUNT, self::MAX_POST_META_COUNT, preserve_keys: true);
-    }
-
-    /**
-     * Get the meta array from users.
+     * Get the IDs of a user's entries, oldest first.
      * @param string $meta_key
      * @return array
      */
@@ -90,27 +60,11 @@ class UserMetaCleanup
         global $wpdb;
         $table = _get_meta_table('user');
         $query = $wpdb->prepare(
-            "SELECT umeta_id FROM $table WHERE user_id = %d AND meta_key = %s",
+            "SELECT umeta_id FROM $table WHERE user_id = %d AND meta_key = %s ORDER BY umeta_id",
             $this->user_id,
             $meta_key
         );
 
         return $wpdb->get_col($query);
-    }
-
-    /**
-     * Delete the arrays past down from the diff.
-     * @param array $meta_ids
-     */
-    private function delete(array $meta_ids): void
-    {
-        global $wpdb;
-        $table = _get_meta_table('user');
-        $query = $wpdb->prepare(
-            "DELETE FROM $table WHERE umeta_id IN(%s)",
-            implode(',', array_map('\trim', $meta_ids))
-        );
-
-        $wpdb->query($query);
     }
 }

@@ -28,6 +28,7 @@ use function wp_mail;
 use function wp_specialchars_decode;
 use function wp_strip_all_tags;
 use function wpautop;
+use const ENT_QUOTES;
 
 /**
  * Class WpMail
@@ -116,7 +117,7 @@ class WpMail implements PluginAwareInterface
 
         return (string)apply_filters(
             LoginLocker::HOOK_PREFIX . 'email_from_name',
-            wp_specialchars_decode($this->from_name),
+            wp_specialchars_decode($this->from_name, ENT_QUOTES),
             $this
         );
     }
