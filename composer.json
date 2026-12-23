@@ -34,7 +34,6 @@
   "require-dev": {
     "ext-simplexml": "*",
     "oscarotero/env": "^2.1",
-    "phpunit/php-code-coverage": "^11",
     "phpunit/phpunit": "^11",
     "rector/rector": "^2.0",
     "roots/wordpress": "^7.0",
@@ -60,7 +59,7 @@
     "phpcs": "bash ./vendor/bin/phpcs.sh --standard=phpcs-ruleset.xml",
     "phpcs:fix": "bash ./vendor/bin/phpcbf.sh --standard=phpcs-ruleset.xml",
     "phpunit": "./vendor/bin/phpunit --colors",
-    "phpunit:coverage": "./vendor/bin/phpunit --colors --coverage-html ./tests/results && php ./tests/clover-results.php ./tests/clover.xml 70",
+    "phpunit:coverage": "./vendor/bin/phpunit --colors --coverage-html ./tests/results && ./vendor/bin/clover-results.php ./tests/clover.xml 70",
     "refactor": "rector --ansi",
     "test:refactor": "rector --dry-run --debug --ansi",
     "tests": [
