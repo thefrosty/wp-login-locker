@@ -134,7 +134,7 @@ containers use the command `docker ps`. If no database is running, run the follo
 ## GitHub Workflows
 
 - `main.yml` - CI tests (PHP_CodeSniffer, PHPUnit, Codecov coverage)
-- `publish.yml` - Build release artifact on GitHub releases
+- `publish.yml` - Builds the release zip on GitHub releases, with wp-utilities-dev's `publish-plugin` action
 - `security.yml` - PHP security checker
 - `typos.yml` - Typos check
 
@@ -142,6 +142,7 @@ containers use the command `docker ps`. If no database is running, run the follo
 
 Releases are automatically triggered on GitHub release creation:
 
-1. Build plugin ZIP (excludes dev files)
-2. Upload as release asset
-3. Duplicate asset for GitHub Updater compatibility
+1. Check that the release's tag is the `Version` in the plugin's header
+2. Build `wp-login-locker.zip`: the files in Git without the `export-ignore`d ones in `.gitattributes`, and the production
+   Composer dependencies, in a `wp-login-locker` directory
+3. Attach it to the release, with a `wp-login-locker-<version>.zip` copy for Git Updater
