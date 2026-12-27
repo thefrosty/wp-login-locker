@@ -181,6 +181,7 @@ class WpLogin extends AbstractLoginLocker
      */
     public function addHooks(): void
     {
+        $this->addAction('after_password_reset', [$this, 'refreshLoginCookie']);
         $this->addAction('login_init', [$this, 'loginAuthCheck']);
         $this->addFilter('login_message', [$this, 'lostPasswordMessage'], 11);
         $this->addAction('login_footer', [$this, 'clearLoginLinkStorage']);
@@ -254,6 +255,21 @@ class WpLogin extends AbstractLoginLocker
     }
 
     /**
+     * The access cookie is bound to the user's password, so setting a new one on wp-login.php would lock them out of
+     * the "Log in" link that follows. Give the browser that just used its access a new cookie. Other browsers, and
+     * login links sent before, stay invalid.
+     * @param WP_User $user The user, still with their old password.
+     */
+    protected function refreshLoginCookie(WP_User $user): void
+    {
+        $user = $this->has_auth ? get_user_by('id', $user->ID) : false;
+
+        if ($user instanceof WP_User) {
+            $this->setLoginCookie($user);
+        }
+    }
+
+    /**
      * When wp-login.php is unlocked (a valid login link or access cookie), forget this browser's last
      * "Email me a login link" request, so the form isn't hidden on a later locked page (e.g. after a
      * Secure Log Out). Logging in through wp-login.php always loads it unlocked first.
@@ -282,6 +298,39 @@ class WpLogin extends AbstractLoginLocker
 
         // \Expire_Passwords_Login_Screen::lost_password_message():109
         return str_replace('<br><p>', '<p class="message">', $message);
+    }
+
+    /**
+     * Set's the user login cookie: a signed token that expires server-side, too.
+     * @param WP_User $user WP_User object.
+     * @param string|null $expire Cookie expiration time.
+     */
+    protected function setLoginCookie(WP_User $user, ?string $expire = null): void
+    {
+        /**
+         * Dev note, you can't use Symfony's Response()->headers->setCookie( new Cookie( 'name', 'value' ) )
+         * because it sends the headers, which then makes the login page throw a message notice
+         * that the headers have already been sent. So, default `setcookie` is used.
+         */
+        $expires = strtotime($expire ?? self::getCookieExpire());
+        if ($expires === false) {
+            $expires = strtotime(
+                sprintf(self::COOKIE_EXPIRE_S, Settings::COOKIE_EXPIRE_DEFAULT, Settings::COOKIE_EXPIRE_UNIT_DEFAULT)
+            );
+        }
+        if (!headers_sent()) {
+            setcookie(
+                self::COOKIE_NAME,
+                SignedToken::create($user, self::COOKIE_NAME, $expires),
+                [
+                    'expires' => $expires,
+                    'path' => COOKIEPATH,
+                    'domain' => is_string(COOKIE_DOMAIN) ? COOKIE_DOMAIN : parse_url(home_url(), PHP_URL_HOST),
+                    'secure' => is_ssl() && parse_url(get_option('home'), PHP_URL_SCHEME) === 'https',
+                    'httponly' => true,
+                ]
+            );
+        }
     }
 
     /**
@@ -499,39 +548,6 @@ class WpLogin extends AbstractLoginLocker
         [$prefix] = explode(self::ENCRYPTION_DELIMITER, $key);
 
         return sprintf('%s%s%s', $prefix, substr($key, 0, -(strlen($prefix) + 1)), self::ENCRYPTION_DELIMITER);
-    }
-
-    /**
-     * Set's the user login cookie: a signed token that expires server-side, too.
-     * @param WP_User $user WP_User object.
-     * @param string|null $expire Cookie expiration time.
-     */
-    private function setLoginCookie(WP_User $user, ?string $expire = null): void
-    {
-        /**
-         * Dev note, you can't use Symfony's Response()->headers->setCookie( new Cookie( 'name', 'value' ) )
-         * because it sends the headers, which then makes the login page throw a message notice
-         * that the headers have already been sent. So, default `setcookie` is used.
-         */
-        $expires = strtotime($expire ?? self::getCookieExpire());
-        if ($expires === false) {
-            $expires = strtotime(
-                sprintf(self::COOKIE_EXPIRE_S, Settings::COOKIE_EXPIRE_DEFAULT, Settings::COOKIE_EXPIRE_UNIT_DEFAULT)
-            );
-        }
-        if (!headers_sent()) {
-            setcookie(
-                self::COOKIE_NAME,
-                SignedToken::create($user, self::COOKIE_NAME, $expires),
-                [
-                    'expires' => $expires,
-                    'path' => COOKIEPATH,
-                    'domain' => is_string(COOKIE_DOMAIN) ? COOKIE_DOMAIN : parse_url(home_url(), PHP_URL_HOST),
-                    'secure' => is_ssl() && parse_url(get_option('home'), PHP_URL_SCHEME) === 'https',
-                    'httponly' => true,
-                ]
-            );
-        }
     }
 
     /**

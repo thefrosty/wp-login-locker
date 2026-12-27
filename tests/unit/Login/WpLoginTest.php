@@ -22,6 +22,7 @@ use TheFrosty\WpLoginLocker\WpMail\WpMail;
 use TheFrosty\WpUtilities\Api\Hash;
 use Throwable;
 use WPDieException;
+use WP_User;
 use function method_exists;
 use function ob_get_clean;
 use function ob_get_level;
@@ -79,7 +80,7 @@ class WpLoginTest extends TestCase
     {
         $this->assertTrue(method_exists($this->wpLogin, 'addHooks'));
         $provider = $this->getMockProvider(WpLogin::class);
-        $provider->expects($this->exactly(3))
+        $provider->expects($this->exactly(4))
             ->method(self::METHOD_ADD_FILTER)
             ->willReturn(true);
         /** @var WpLogin $provider */
@@ -281,6 +282,31 @@ class WpLoginTest extends TestCase
         \delete_transient(LoginLink::TRANSIENT_USER_PREFIX . $user->ID);
         \delete_transient(LoginLink::TRANSIENT_IP_PREFIX . \md5((string)$this->wpLogin->getIP()));
         $this->replaceRequest($original);
+    }
+
+    /**
+     * Test refreshLoginCookie(): setting a new password on the unlocked page keeps the browser's access.
+     */
+    public function testRefreshLoginCookie(): void
+    {
+        $user = self::factory()->user->create_and_get();
+        $old_token = SignedToken::create($user, WpLogin::COOKIE_NAME, \time() + \HOUR_IN_SECONDS);
+        \reset_password($user, \wp_generate_password());
+        $this->assertNull(SignedToken::verify($old_token, WpLogin::COOKIE_NAME), 'The old cookie is invalid.');
+
+        foreach ([true, false] as $has_auth) {
+            $wp_login = $this->getMockBuilder(WpLogin::class)->onlyMethods(['setLoginCookie'])->getMock();
+            $wp_login->expects($this->exactly($has_auth ? 1 : 0))
+                ->method('setLoginCookie')
+                ->with(
+                    $this->callback(
+                        static fn(WP_User $cookie_user): bool => $cookie_user->ID === $user->ID &&
+                            $cookie_user->user_pass === \get_userdata($user->ID)->user_pass
+                    )
+                );
+            $this->reflection->getProperty('has_auth')->setValue($wp_login, $has_auth);
+            $this->reflection->getMethod('refreshLoginCookie')->invoke($wp_login, $user);
+        }
     }
 
     /**
